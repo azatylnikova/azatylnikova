@@ -17,12 +17,12 @@ const THEMES = {
   light: {
     file: "github-snake.svg",
     cells: ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"],
-    snake: "#800080",
+    snake: "#F41F74",
   },
   dark: {
     file: "github-snake-dark.svg",
     cells: ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"],
-    snake: "#a371f7",
+    snake: "#F41F74",
   },
 };
 

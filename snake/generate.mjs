@@ -1,10 +1,9 @@
 // Генерирует SVG-змейку, которая ест контрибуции от новых к старым.
-// Запуск: GITHUB_TOKEN=... GITHUB_USER=... node snake/generate.mjs
+// Запуск: GITHUB_USER=... node snake/generate.mjs
 // Без токена (FAKE=1) рисует на случайных данных — для локальной проверки.
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const USER = process.env.GITHUB_USER;
-const TOKEN = process.env.GITHUB_TOKEN;
 const OUT_DIR = "dist";
 
 const CELL = 12; // размер клетки
@@ -13,13 +12,6 @@ const PAD = 4;
 const STEP_TIME = 0.12; // секунд на одну клетку
 const PAUSE = 2; // пауза перед повтором, сек
 
-const LEVELS = {
-  NONE: 0,
-  FIRST_QUARTILE: 1,
-  SECOND_QUARTILE: 2,
-  THIRD_QUARTILE: 3,
-  FOURTH_QUARTILE: 4,
-};
 
 const THEMES = {
   light: {
@@ -34,26 +26,23 @@ const THEMES = {
   },
 };
 
+// Берём ту же страницу, из которой GitHub рисует график на профиле:
+// там видно то же, что видят посетители (включая приватные, если они показаны).
 async function fetchWeeks() {
-  const query = `query($login: String!) {
-    user(login: $login) {
-      contributionsCollection {
-        contributionCalendar {
-          weeks { contributionDays { weekday contributionLevel } }
-        }
-      }
-    }
-  }`;
-  const res = await fetch("https://api.github.com/graphql", {
-    method: "POST",
-    headers: { Authorization: `bearer ${TOKEN}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ query, variables: { login: USER } }),
-  });
-  const json = await res.json();
-  if (json.errors) throw new Error(JSON.stringify(json.errors));
-  return json.data.user.contributionsCollection.contributionCalendar.weeks.map((w) =>
-    w.contributionDays.map((d) => ({ row: d.weekday, level: LEVELS[d.contributionLevel] }))
-  );
+  const res = await fetch(`https://github.com/users/${USER}/contributions`);
+  if (!res.ok) throw new Error(`contributions page: ${res.status}`);
+  const html = await res.text();
+  const weeks = [];
+  for (const [td] of html.matchAll(/<td[^>]*ContributionCalendar-day[^>]*>/g)) {
+    const id = td.match(/id="contribution-day-component-(\d+)-(\d+)"/);
+    const level = td.match(/data-level="(\d)"/);
+    if (!id || !level) continue;
+    const row = Number(id[1]);
+    const col = Number(id[2]);
+    (weeks[col] ??= []).push({ row, level: Number(level[1]) });
+  }
+  if (!weeks.length) throw new Error("no contribution cells found");
+  return weeks.map((w) => w ?? []);
 }
 
 function fakeWeeks() {

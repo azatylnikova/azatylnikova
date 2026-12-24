@@ -1,4 +1,3 @@
-## Hi there 👋
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/azatylnikova/azatylnikova/output/github-snake-dark.svg" />
